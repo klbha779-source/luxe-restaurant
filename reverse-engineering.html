@@ -1,0 +1,59 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>الهندسة العكسية — OpenHands</title>
+<style>body{margin:0;font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:#0f172a;color:#e8ecff}
+header{padding:24px;background:#1b2a52}main{max-width:900px;margin:0 auto;padding:20px}
+pre{white-space:pre-wrap;background:#16213e;border:1px solid #253055;border-radius:12px;padding:16px;font-size:13px;line-height:1.7}
+a{color:#8fb0ff}</style></head><body><header><h1>الهندسة العكسية لـ OpenHands (حيّة)</h1>
+<a href="index.html">← الرئيسية</a></header><main><pre># OpenHands — Reverse-Engineering Anatomy (live)
+
+&gt; Method: queried the running agent-server (`127.0.0.1:60000`) directly. No
+&gt; assumptions. Frontend ports 8000/3000/12000/12001 were **closed** — in this
+&gt; environment &quot;the app&quot; is the agent-server HTTP API (there is no running React UI
+&gt; to click).
+
+## Surface (real counts)
+| Part | Count |
+|---|---|
+| HTTP endpoints (`/openapi.json`) | **168** |
+| Native tools | **34** |
+| Skills (on disk, via Ω registry) | **108** |
+| Marketplace catalog entries | **207** (73 skill · 79 mcp · 9 plugin · 17 app · 29 automation) |
+| Marketplaces | 1 (`openhands-extensions`) |
+| Verified model identifiers (`openhands`) | **54** |
+| Operational models (live-probed) | **1** (`openhands/deepseek-v4.1-flash`) |
+| MCP servers configured | **13** → **10 verified**, 3 failed |
+
+## Endpoints by area (top)
+Conversations 37 · Canvas Extensions 15 · Bash 14 · Settings 13 · Files 12 ·
+Git 10 · Skills 10 · Events 9 · Plugins 9 · LLM 8 · Marketplaces 7 ·
+Profiles 7 · Agent Profiles 7 · Server 5 · Workspaces 5.
+
+## Native tools (34)
+`terminal, file_editor, task_tracker, browser_tool_set, switch_llm, task,
+task_tool_set, planning_file_editor, glob, grep, read_file, write_file, edit,
+list_directory, ask_user, ask_oracle, route_task_to_model,
+start_child_conversation, read_conversation, find_conversations, workflow,
+workflow_tool_set, react, unreact, list_artifacts, read_artifact,
+write_artifact, read_project_memory, update_project_memory, list_workers,
+message_worker, read_worker, resolve_conversation, classify_and_switch_llm`.
+
+## MCP: configured vs actually usable
+| Verified (10) | Failed (3) |
+|---|---|
+| fetch, sequential_thinking, time, playwright, context7, serena, github, memory, filesystem, git | default (401), deepwiki (405), MCB (timeout) |
+
+## Why the three problems happened (root causes)
+1. **Forgetting** — the agent relied on the conversation history; condensation and
+   session loss drop state.
+2. **Skills not used** — `agent_context.load_*_skills` default **false**; skills only
+   appear via registered marketplaces, and the execution payload disabled them.
+3. **MCP not used** — &quot;configured&quot; ≠ connected (3 dead), and the execution payload
+   did not attach MCP servers.
+
+## How OPENHANDS Ω fixes them (not by cloning)
+- **Forgetting** → durable memory + checkpoints + resume context + recovery (Phase 2).
+- **Skills** → selected skills injected into `agent_context.skills` and verified in
+  `base_state.json` (Phase 3.2 + console).
+- **MCP** → only verified servers attached to the execution conversation, verified
+  in `base_state.json` (console).
+</pre></main></body></html>

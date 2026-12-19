@@ -1,0 +1,96 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<title>منصة الحضور الجامعي — نسخة دائمة</title>
+<style>
+:root{--bg:#0f172a;--card:#16213e;--ink:#e8ecff;--muted:#9aa4c7;--accent:#4f7cff;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:16px 20px;background:linear-gradient(90deg,#1b2a52,#111a33);border-bottom:1px solid #253055}
+h1{margin:0;font-size:20px}small{color:var(--muted)}
+.tabs{display:flex;gap:6px;padding:12px 20px;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:10px;background:#1d2947;cursor:pointer;border:1px solid #2a3763}
+.tab.active{background:var(--accent)}
+main{padding:0 20px 40px}
+.card{background:var(--card);border:1px solid #253055;border-radius:14px;padding:16px;margin:12px 0}
+input,select{background:#0d1428;color:var(--ink);border:1px solid #2a3763;border-radius:9px;padding:9px;margin:4px}
+button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;margin:4px}
+button.ghost{background:#243255}button:active{transform:translateY(1px)}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:8px;border-bottom:1px solid #243255;text-align:right;font-size:14px}
+th{color:var(--muted);font-weight:600}
+.pill{padding:2px 9px;border-radius:999px;font-size:12px}
+.present{background:#14361f;color:#7ee2a8}.absent{background:#3a1518;color:#ff9aa2}.late{background:#3a2c10;color:#ffcf7a}
+.hide{display:none}
+</style></head><body>
+<header><h1>منصة الحضور الجامعي — نسخة دائمة (تعمل داخل المتصفح)</h1>
+<small>بياناتك محفوظة في متصفحك (localStorage). لا تحتاج سيرفراً ولا إنترنت بعد التحميل.</small></header>
+<div class="tabs">
+ <div class="tab active" data-t="students">الطلاب</div>
+ <div class="tab" data-t="courses">المقررات</div>
+ <div class="tab" data-t="attendance">تسجيل الحضور</div>
+ <div class="tab" data-t="reports">التقارير</div>
+ <div class="tab" data-t="data">البيانات</div>
+</div>
+<main>
+ <section id="students" class="page">
+  <div class="card"><b>إضافة طالب</b><br>
+   <input id="sName" placeholder="اسم الطالب"><input id="sId" placeholder="الرقم الجامعي">
+   <button onclick="addStudent()">إضافة</button></div>
+  <div class="card"><b>الطلاب</b><table id="tStudents"><thead><tr><th>#</th><th>الاسم</th><th>الرقم</th><th></th></tr></thead><tbody></tbody></table></div>
+ </section>
+ <section id="courses" class="page hide">
+  <div class="card"><b>إضافة مقرر</b><br>
+   <input id="cCode" placeholder="رمز المقرر"><input id="cTitle" placeholder="اسم المقرر">
+   <button onclick="addCourse()">إضافة</button></div>
+  <div class="card"><b>المقررات</b><table id="tCourses"><thead><tr><th>#</th><th>الرمز</th><th>الاسم</th><th></th></tr></thead><tbody></tbody></table></div>
+ </section>
+ <section id="attendance" class="page hide">
+  <div class="card"><b>تسجيل حضور</b><br>
+   <select id="aStudent"></select><select id="aCourse"></select>
+   <input id="aDate" type="date"><select id="aStatus"><option value="present">حاضر</option><option value="absent">غائب</option><option value="late">متأخر</option></select>
+   <button onclick="recordAttendance()">تسجيل</button></div>
+  <div class="card"><b>سجل الحضور</b><table id="tAttendance"><thead><tr><th>التاريخ</th><th>الطالب</th><th>المقرر</th><th>الحالة</th></tr></thead><tbody></tbody></table></div>
+ </section>
+ <section id="reports" class="page hide">
+  <div class="card"><b>تقرير الحضور</b><select id="rCourse" onchange="renderReport()"></select>
+   <div id="reportOut" style="margin-top:10px"></div></div>
+ </section>
+ <section id="data" class="page hide">
+  <div class="card"><b>إدارة البيانات</b><br>
+   <button onclick="seed()">تحميل بيانات تجريبية</button>
+   <button class="ghost" onclick="exportData()">تصدير JSON</button>
+   <button class="ghost" onclick="document.getElementById('imp').click()">استيراد JSON</button>
+   <input id="imp" type="file" accept="application/json" class="hide" onchange="importData(event)">
+   <button class="ghost" onclick="resetAll()">حذف كل البيانات</button>
+   <p id="dataMsg" style="color:var(--muted)"></p></div>
+ </section>
+</main>
+<script>
+const K={s:'uni_students',c:'uni_courses',a:'uni_attendance'};
+const load=(k)=>JSON.parse(localStorage.getItem(k)||'[]');
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let students=load(K.s),courses=load(K.c),attendance=load(K.a);
+function uid(){return Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function addStudent(){const n=document.getElementById('sName').value.trim(),i=document.getElementById('sId').value.trim();if(!n){alert('اسم الطالب مطلوب');return}students.push({id:uid(),name:n,sid:i});save(K.s,students);document.getElementById('sName').value='';document.getElementById('sId').value='';renderAll()}
+function addCourse(){const c=document.getElementById('cCode').value.trim(),t=document.getElementById('cTitle').value.trim();if(!c||!t){alert('رمز واسم المقرر مطلوبان');return}courses.push({id:uid(),code:c,title:t});save(K.c,courses);document.getElementById('cCode').value='';document.getElementById('cTitle').value='';renderAll()}
+function delStudent(id){students=students.filter(x=>x.id!==id);save(K.s,students);attendance=attendance.filter(a=>a.studentId!==id);save(K.a,attendance);renderAll()}
+function delCourse(id){courses=courses.filter(x=>x.id!==id);save(K.c,courses);attendance=attendance.filter(a=>a.courseId!==id);save(K.a,attendance);renderAll()}
+function recordAttendance(){const s=document.getElementById('aStudent').value,c=document.getElementById('aCourse').value,d=document.getElementById('aDate').value,st=document.getElementById('aStatus').value;if(!s||!c||!d){alert('اختر الطالب والمقرر والتاريخ');return}attendance.push({id:uid(),studentId:s,courseId:c,date:d,status:st});save(K.a,attendance);renderAll()}
+function nameOf(id,arr,key){const x=arr.find(y=>y.id===id);return x?(x[key]||x.name||x.title):'—'}
+function renderAll(){
+ const ts=document.querySelector('#tStudents tbody');ts.innerHTML=students.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td>${esc(s.sid)}</td><td><button class="ghost" onclick="delStudent('${s.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="4">لا يوجد طلاب</td></tr>';
+ const tc=document.querySelector('#tCourses tbody');tc.innerHTML=courses.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.code)}</td><td>${esc(c.title)}</td><td><button class="ghost" onclick="delCourse('${c.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="4">لا يوجد مقررات</td></tr>';
+ const ta=document.querySelector('#tAttendance tbody');ta.innerHTML=attendance.slice().reverse().map(a=>{const st={present:'حاضر',absent:'غائب',late:'متأخر'}[a.status];return `<tr><td>${esc(a.date)}</td><td>${esc(nameOf(a.studentId,students,'name'))}</td><td>${esc(nameOf(a.courseId,courses,'title'))}</td><td><span class="pill ${a.status}">${st}</span></td></tr>`}).join('')||'<tr><td colspan="4">لا يوجد سجلات</td></tr>';
+ document.getElementById('aStudent').innerHTML=students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+ document.getElementById('aCourse').innerHTML=courses.map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join('');
+ document.getElementById('rCourse').innerHTML=courses.map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join('');
+ renderReport();
+}
+function renderReport(){const cid=document.getElementById('rCourse').value;const rows=attendance.filter(a=>a.courseId===cid);const t={present:0,absent:0,late:0};rows.forEach(r=>t[r.status]=(t[r.status]||0)+1);const total=rows.length;const rate=total?((t.present+t.late)/total*100).toFixed(1):'0.0';document.getElementById('reportOut').innerHTML=total?`<div>السجلات: <b>${total}</b> — حاضر: <b>${t.present}</b> — غائب: <b>${t.absent}</b> — متأخر: <b>${t.late}</b></div><div>نسبة الحضور: <b>${rate}%</b></div>`:'<div>لا توجد سجلات لهذا المقرر</div>'}
+function seed(){if(!students.length){students=[{id:uid(),name:'طالب تجريبي 1',sid:'20260001'},{id:uid(),name:'طالب تجريبي 2',sid:'20260002'}];save(K.s,students)}if(!courses.length){courses=[{id:uid(),code:'CS101',title:'مقدمة في الحاسب'},{id:uid(),code:'MATH101',title:'التفاضل والتكامل'}];save(K.c,courses)}if(!attendance.length){const d=new Date().toISOString().slice(0,10);attendance=[{id:uid(),studentId:students[0].id,courseId:courses[0].id,date:d,status:'present'},{id:uid(),studentId:students[1].id,courseId:courses[0].id,date:d,status:'absent'}];save(K.a,attendance)}document.getElementById('dataMsg').textContent='تم تحميل بيانات تجريبية';renderAll()}
+function exportData(){const blob=new Blob([JSON.stringify({students,courses,attendance},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='university-data.json';a.click()}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);students=d.students||[];courses=d.courses||[];attendance=d.attendance||[];save(K.s,students);save(K.c,courses);save(K.a,attendance);renderAll();document.getElementById('dataMsg').textContent='تم الاستيراد'}catch(err){alert('ملف غير صالح')}};r.readAsText(f)}
+function resetAll(){if(!confirm('حذف كل البيانات؟'))return;students=[];courses=[];attendance=[];save(K.s,students);save(K.c,courses);save(K.a,attendance);renderAll()}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.add('hide'));document.getElementById(t.dataset.t).classList.remove('hide')});
+renderAll();
+</script></body></html>
